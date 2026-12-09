@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="X-UA-Compatible" content="IE=Edge">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Planification atelier</title>
+<script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>
+<style>
+header{background:#375623;color:#fff;padding:10px 14px;display:flex;align-items:center;gap:10px}header h1{font-size:16px;margin:0}header small{opacity:.85;font-size:11px}header div{flex:1}
+body{margin:0;font-family:Aptos,'Segoe UI',Arial,sans-serif;font-size:13px;color:#222;background:#f6f8f4}*{box-sizing:border-box}
+.msg{padding:4px 14px;font-size:12px;color:#375623;background:#F2F7EE;min-height:22px}
+nav{display:flex;gap:2px;background:#fff;padding:0 10px;border-bottom:2px solid #375623;position:sticky;top:0;z-index:5;flex-wrap:wrap}
+nav button{border:0;background:none;padding:9px 12px;font-size:13px;font-weight:600;color:#375623;cursor:pointer;border-bottom:3px solid transparent}nav button.on{border-bottom-color:#ED7D31;color:#000}
+main{padding:12px 14px}section{display:none}section.on{display:block}
+.bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:#E2EFDA;padding:8px 10px;border-radius:6px;margin-bottom:10px}.bar label{font-weight:600;color:#375623}
+select,input{font:inherit;padding:3px 5px;border:1px solid #bbb;border-radius:4px;background:#FFF9E6}
+.kpis{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin-bottom:12px}.kpi{color:#fff;border-radius:6px;padding:8px;text-align:center}.kpi b{display:block;font-size:22px}.kpi span{font-size:10px;opacity:.9}
+h2{font-size:13px;color:#375623;background:#E2EFDA;padding:5px 8px;margin:14px 0 6px;border-radius:4px}
+.wrap{overflow:auto}table{border-collapse:collapse;width:100%;background:#fff}th{background:#375623;color:#fff;padding:4px 5px;font-size:11px;text-align:left}td{padding:3px 5px;border-bottom:1px solid #e5e5e5;font-size:11px}tr:nth-child(even) td{background:#F4F9F1}
+.num{text-align:right}.c{text-align:center}.late{color:#C00000;font-weight:700}.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.chart{display:flex;align-items:flex-end;gap:4px;height:190px;background:#fff;padding:8px;border:1px solid #ddd;border-radius:6px}
+.col{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;position:relative;font-size:9px}.col .b{width:70%;background:#5B9BD5}.col .cap{position:absolute;left:5%;right:5%;border-top:2px dashed #C00000}.col .lab{margin-top:4px;white-space:nowrap;height:14px}
+td.cell{text-align:center}td.ok{background:#C6EFCE!important}td.warn{background:#FFEB9C!important}td.over{background:#FFC7CE!important}
+.gantt td{padding:0;height:18px;border-right:1px solid #eee;min-width:20px}.gantt td.we{background:#e8e8e8!important}.gantt td.x{background:#70AD47!important}.gantt td.xl{background:#E06666!important}.gantt td.tod{border-left:2px solid #C00000}
+.gantt td.t{padding:2px 5px;white-space:nowrap;max-width:200px;overflow:hidden;text-overflow:ellipsis}
+.btn{background:#fff;color:#375623;border:0;padding:6px 10px;border-radius:4px;cursor:pointer;font-weight:700}.note{font-size:11px;color:#666;font-style:italic}
+ @media (max-width:760px){.kpis{grid-template-columns:repeat(2,1fr)}.grid2{grid-template-columns:1fr}}
+html,body{height:100%}main{padding:12px 18px}
+</style>
+</head>
+<body>
+<header><div><h1>Planification atelier</h1><small id="gen">Chargement…</small></div><button class="btn" id="bRef">↻ Actualiser</button></header>
+<div class="msg" id="msg"></div>
+<nav><button data-s="loft" class="on">Suivi loft</button><button data-s="cap">Capacité</button><button data-s="plan">Planning jour</button><button data-s="aff">Affectations</button></nav>
+<main>
+<section id="loft" class="on"><div class="bar"><label>Loft</label><select id="lLoft"></select></div><div class="kpis" id="lK"></div><div class="grid2"><div><h2>Charge à faire par semaine et capacité (pointillés)</h2><div class="chart" id="lC"></div></div><div><h2>Personnes</h2><div class="wrap" id="lP"></div></div></div><div class="grid2"><div><h2>Prochaines échéances</h2><div class="wrap" id="lE"></div></div><div><h2>En retard</h2><div class="wrap" id="lR"></div></div></div><h2>Tâches à attribuer</h2><div class="wrap" id="lN"></div></section>
+<section id="cap"><div class="bar"><label>Loft</label><select id="cLoft"></select><span class="note">Heures à faire (début dans la semaine) / capacité nette. Vert &lt; 85 %, orange 85-100 %, rouge &gt; 100 %.</span></div><div class="wrap" id="cT"></div></section>
+<section id="plan"><div class="bar"><label>Loft</label><select id="pLoft"></select><label>Personne</label><select id="pPers"></select><label>Semaine du</label><input type="date" id="pDeb"><label><input type="checkbox" id="pRet" checked> Retards</label></div><div class="wrap" id="pG"></div></section>
+<section id="aff"><div class="bar"><label>Loft</label><select id="aLoft"></select><label>Personne</label><select id="aPers"></select><input id="aQ" placeholder="Rechercher…"><label><input type="checkbox" id="aNon"> Non affectées</label><label><input type="checkbox" id="aDone"> Faites</label><span class="note" id="aInfo"></span></div><div class="wrap" id="aT"></div></section>
+</main>
+<script>
+let D=[],EQ=[],RL=[],AB=[],ATL=[],RES=[],COL={};
+const $=id=>document.getElementById(id);
+const LOFTS=['Vannes','Lorient','Fréjus'];
+let TODAY=new Date();TODAY.setHours(0,0,0,0);let MON=mon(TODAY);let WEEKS=[];
+function p2(n){return String(n).padStart(2,'0');}
+function s2i(v){if(typeof v!=='number'||v<=0)return '';const d=new Date(Math.round((v-25569)*864e5));return d.getUTCFullYear()+'-'+p2(d.getUTCMonth()+1)+'-'+p2(d.getUTCDate());}
+function i2s(s){const a=String(s).split('-');return Date.UTC(+a[0],+a[1]-1,+a[2])/864e5+25569;}
+function esc(s){return String(s==null?'':s).split('&').join('&amp;').split('<').join('&lt;').split('>').join('&gt;').split('"').join('&quot;');}
+function pd(s){if(!s)return null;const a=String(s).split('-');return new Date(+a[0],+a[1]-1,+a[2]);}
+function iso(d){return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate());}
+function fd(s){const d=typeof s==='string'?pd(s):s;return d?p2(d.getDate())+'/'+p2(d.getMonth()+1)+'/'+d.getFullYear():'';}
+function hh(x){return (Math.round(x*10)/10).toLocaleString('fr-FR')+' h';}
+function r1(x){return Math.round(x*10)/10;}
+function mon(d){const x=new Date(d);x.setHours(0,0,0,0);x.setDate(x.getDate()-((x.getDay()+6)%7));return x;}
+function add(d,n){const x=new Date(d);x.setDate(x.getDate()+n);return x;}
+function days(a,b){return Math.round((a-b)/864e5);}
+function wk(d){const x=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()));const n=x.getUTCDay()||7;x.setUTCDate(x.getUTCDate()+4-n);const y=new Date(Date.UTC(x.getUTCFullYear(),0,1));return 'S'+p2(Math.ceil(((x-y)/864e5+1)/7));}
+function msg(t){$('msg').textContent=t;}
+function lof(t){return t.loft||'Sans loft';}
+function act(t){return !t.sd&&t.fait!=='Oui'&&t.pres==='Oui';}
+function late(t){return act(t)&&t.ech&&pd(t.ech)<TODAY;}
+function inL(t,L){return L==='Tous'||lof(t)===L;}
+function eLoft(e){return e[2]||'Sans loft';}
+function pLoft(n){const e=EQ.find(x=>x[0]===n);return e?eLoft(e):'';}
+function capW(n,w){const e=ATL.find(x=>x[0]===n);if(!e)return 0;let c=+e[3]||0;AB.forEach(a=>{if(a[0]===n&&a[1]&&mon(pd(a[1])).getTime()===w.getTime())c-=+a[2]||0;});return Math.max(0,c);}
+function capL(L,w){return ATL.filter(e=>L==='Tous'||eLoft(e)===L).reduce((s,e)=>s+capW(e[0],w),0);}
+function wOf(t){if(!t.deb)return -2;const k=Math.floor(days(pd(t.deb),MON)/7);return k<0?-1:(k<13?k:99);}
+function sumh(a){return a.reduce((s,t)=>s+t.h,0);}
+function tb(h,rows,empty){if(!rows.length)return '<p class="note">'+(empty||'Aucune')+'</p>';return '<table><tr>'+h.map(x=>'<th>'+x+'</th>').join('')+'</tr>'+rows.map(r=>'<tr>'+r.map(c=>(c&&typeof c==='object')?'<td class="'+(c.c||'')+'">'+c.v+'</td>':'<td>'+esc(c)+'</td>').join('')+'</tr>').join('')+'</table>';}
+const HD=['N° item','Description','Client','Loft','Ressource','Heures','Début','Échéance'];
+function row(t){return [t.it,t.desc||t.jt,t.cli,lof(t),t.res||'—',{v:hh(t.h),c:'num'},fd(t.deb),fd(t.ech)];}
+function byE(a,b){return (a.ech||'9999')<(b.ech||'9999')?-1:1;}
+async function load(){msg('Lecture du classeur…');
+try{await Excel.run(async ctx=>{const wb=ctx.workbook;
+const get=n=>{const t=wb.tables.getItem(n);const h=t.getHeaderRowRange().load('values');const b=t.getDataBodyRange().load('values');return {h:h,b:b};};
+const A=get('AFFECTATIONS'),S=get('SERVICE'),E=get('EQUIPE'),B=get('ABSENCES'),R=get('LISTE_RESSOURCES');
+await ctx.sync();
+const ix=x=>{const o={};x.h.values[0].forEach((k,i)=>{o[k]=i;});return o;};
+const a=ix(A),s=ix(S),e=ix(E),b=ix(B);COL=a;
+const SV={};S.b.values.forEach(r=>{SV[r[s['SERVICE ITEM ID']]+'|'+r[s['JOB TYPE']]]=r;});
+D=A.b.values.map((r,i)=>{const key=r[a['Clé']];const sv=SV[key];return {i:i,key:key,it:r[a['N° ITEM']],jt:r[a['JOB TYPE']],res:String(r[a['Ressource']]||''),fait:String(r[a['Fait']]||''),faitle:s2i(r[a['Fait le']]),desc:String(r[a['Description']]||''),loft:String(r[a['Loft']]||''),ech:s2i(r[a['Échéance']]),deb:s2i(r[a['Début']]),h:+r[a['Heures']]||0,st:String(r[a['Statut']]||''),pres:String(r[a['Présent dans SERVICE']]||''),sd:sv&&((+sv[s['JOB STATUS']]||0)>=1||sv[s['STATUS']]==='Invoiced'||sv[s['STATUS']]==='Committed')?1:0,cli:sv?String(sv[s['CONTACT']]||''):''};});
+EQ=E.b.values.filter(r=>r[e['Personne']]).map(r=>[String(r[e['Personne']]),r[e['Rôle']],r[e['Loft']],+r[e['Capacité (h/sem.)']]||0,r[e['Actif']]]);
+AB=B.b.values.filter(r=>r[b['Personne']]).map(r=>[String(r[b['Personne']]),s2i(r[b['Date (dans la semaine)']]),+r[b['Heures absence']]||0]);
+RL=R.b.values.map(r=>String(r[0])).filter(x=>x);});
+TODAY=new Date();TODAY.setHours(0,0,0,0);MON=mon(TODAY);WEEKS=[];for(let i=0;i<13;i++)WEEKS.push(add(MON,7*i));
+ATL=EQ.filter(e=>e[1]==='Atelier'&&e[4]==='Oui');RES=[...new Set(RL.concat(ATL.map(e=>e[0])).filter(x=>x))];
+fillOpts();rAll();$('gen').textContent='Données lues le '+fd(new Date())+' à '+p2(new Date().getHours())+':'+p2(new Date().getMinutes())+' · '+D.length+' tâches';msg('');}
+catch(err){msg('Erreur de lecture : '+(err.message||err)+'. Vérifiez que les tableaux AFFECTATIONS, SERVICE, EQUIPE, ABSENCES et LISTE_RESSOURCES existent.');}}
+async function write(t){await Excel.run(async ctx=>{const b=ctx.workbook.tables.getItem('AFFECTATIONS').getDataBodyRange();const k=b.getCell(t.i,COL['Clé']).load('values');await ctx.sync();
+if(k.values[0][0]!==t.key)throw new Error('ordre');
+b.getCell(t.i,COL['Ressource']).values=[[t.res]];b.getCell(t.i,COL['Fait']).values=[[t.fait]];b.getCell(t.i,COL['Fait le']).values=[[t.faitle?i2s(t.faitle):'']];await ctx.sync();});}
+function rLoft(){const L=$('lLoft').value;const A=D.filter(t=>act(t)&&inL(t,L));const H=sumh(A);const lt=A.filter(late);const na=A.filter(t=>!t.res);const cap=capL(L,MON);
+const k=[['À FAIRE',A.length,'tâches','#ED7D31'],['HEURES',hh(H),'à faire','#5B9BD5'],['EN RETARD',lt.length,'échéance dépassée','#C00000'],['NON AFFECTÉES',na.length,'sans ressource','#7F7F7F'],['CAPACITÉ / SEM.',hh(cap),'Atelier actifs','#548235'],['SEMAINES',cap?(H/cap).toLocaleString('fr-FR',{maximumFractionDigits:1}):'—','de travail en stock','#375623']];
+$('lK').innerHTML=k.map(x=>'<div class="kpi" style="background:'+x[3]+'"><span>'+x[0]+'</span><b>'+x[1]+'</b><span>'+x[2]+'</span></div>').join('');
+const ch=[{l:'Retard',v:sumh(A.filter(t=>wOf(t)===-1)),c:0}].concat(WEEKS.map((w,i)=>({l:wk(w),v:sumh(A.filter(t=>wOf(t)===i)),c:capL(L,w)})));
+const mx=Math.max(1,...ch.map(x=>Math.max(x.v,x.c)));
+$('lC').innerHTML=ch.map((x,i)=>'<div class="col" title="'+x.l+' : '+hh(x.v)+(i?' / capacité '+hh(x.c):'')+'"><div>'+(x.v?Math.round(x.v):'')+'</div><div class="b" style="height:'+(x.v/mx*140)+'px'+(i?'':';background:#E06666')+'"></div>'+(x.c?'<div class="cap" style="bottom:'+(x.c/mx*140+18)+'px"></div>':'')+'<div class="lab">'+x.l+'</div></div>').join('');
+const names=[...new Set(ATL.filter(e=>L==='Tous'||eLoft(e)===L).map(e=>e[0]).concat(A.map(t=>t.res).filter(x=>x)))];
+$('lP').innerHTML=tb(['Personne','Loft','Tâches','Heures','Cap./sem.','Occup. 13 sem.'],names.map(n=>{const tt=A.filter(t=>t.res===n);const c13=WEEKS.reduce((s,w)=>s+capW(n,w),0);const h13=sumh(tt.filter(t=>wOf(t)>=0&&wOf(t)<13));const r=c13?h13/c13:null;return [n,pLoft(n),{v:tt.length,c:'num'},{v:hh(sumh(tt)),c:'num'},{v:hh(capW(n,MON)),c:'num'},{v:r==null?'—':Math.round(r*100)+' %',c:'cell '+(r==null?'':r>1?'over':r>0.85?'warn':'ok')}];}),'Aucune personne rattachée à ce loft');
+$('lE').innerHTML=tb(HD,A.filter(t=>t.ech&&pd(t.ech)>=TODAY).sort(byE).slice(0,10).map(row),'Aucune échéance à venir');
+$('lR').innerHTML=tb(HD.concat(['Retard']),lt.sort(byE).slice(0,10).map(t=>row(t).concat([{v:days(TODAY,pd(t.ech))+' j',c:'late'}])),'Aucune tâche en retard');
+$('lN').innerHTML=tb(HD,na.sort(byE).slice(0,20).map(row),'Toutes les tâches sont affectées');}
+function rCap(){const L=$('cLoft').value;const A=D.filter(t=>act(t)&&inL(t,L));const ALL=D.filter(act);const P=ATL.filter(e=>L==='Tous'||eLoft(e)===L).map(e=>e[0]);
+const cell=(h,c)=>{const r=c?h/c:(h?2:0);const cl=(!h&&!c)?'':r>1?'over':r>0.85?'warn':'ok';return '<td class="cell '+cl+'">'+(h||c?r1(h)+(c?' / '+Math.round(c):''):'')+'</td>';};
+const wh=WEEKS.map(w=>'<th class="c">'+wk(w)+'<br><span style="font-weight:normal">'+fd(w).slice(0,5)+'</span></th>').join('');
+const ret=a=>'<td class="cell late">'+(r1(sumh(a.filter(t=>wOf(t)===-1)))||'')+'</td>';
+let h='<table><tr><th>Personne</th><th>Loft</th><th class="c">Retard</th>'+wh+'<th class="c">Total</th></tr>';
+P.forEach(n=>{const a=ALL.filter(t=>t.res===n);let th=0,tc=0;h+='<tr><td><b>'+esc(n)+'</b></td><td>'+esc(pLoft(n))+'</td>'+ret(a)+WEEKS.map((w,i)=>{const x=sumh(a.filter(t=>wOf(t)===i));const c=capW(n,w);th+=x;tc+=c;return cell(x,c);}).join('')+cell(th,tc)+'</tr>';});
+const nf=A.filter(t=>!t.res);let tn=0;h+='<tr><td><b>Non affecté</b></td><td></td>'+ret(nf)+WEEKS.map((w,i)=>{const x=sumh(nf.filter(t=>wOf(t)===i));tn+=x;return '<td class="cell">'+(x?r1(x):'')+'</td>';}).join('')+'<td class="cell">'+r1(tn)+'</td></tr></table>';
+h+='<h2>Bilan par loft</h2><table><tr><th>Loft</th><th></th><th class="c">Retard</th>'+wh+'<th class="c">Total</th></tr>';
+(L==='Tous'?LOFTS.concat(['Sans loft']):[L]).forEach(l=>{const a=A.filter(t=>lof(t)===l);let th=0,tc=0;h+='<tr><td><b>'+l+'</b></td><td></td>'+ret(a)+WEEKS.map((w,i)=>{const x=sumh(a.filter(t=>wOf(t)===i));const c=capL(l,w);th+=x;tc+=c;return cell(x,c);}).join('')+cell(th,tc)+'</tr>';});
+const ns=A.filter(t=>wOf(t)===-2);h+='</table><p class="note">Sans date de début : '+ns.length+' tâche(s), '+hh(sumh(ns))+'.</p>';$('cT').innerHTML=h;}
+function rPlan(){const L=$('pLoft').value,P=$('pPers').value;const S=$('pDeb').value?mon(pd($('pDeb').value)):MON;const E=add(S,27);const ret=$('pRet').checked;
+const DD=[];for(let i=0;i<28;i++)DD.push(add(S,i));
+const rows=D.filter(t=>act(t)&&inL(t,L)&&(P==='Toutes'||(P==='Non affecté'?!t.res:t.res===P))).map(t=>{const s=pd(t.deb||t.ech);if(!s)return null;let e=pd(t.ech||t.deb);if(e<s)e=s;const lt=late(t);if(lt&&e<TODAY)e=TODAY;return {t:t,s:s,e:e,lt:lt};}).filter(x=>x&&x.e>=S&&x.s<=E&&(ret||x.s>=S));
+rows.sort((a,b)=>(a.s-b.s)||(a.t.it<b.t.it?-1:1));
+let h='<table class="gantt"><tr><th colspan="5"></th>';for(let i=0;i<4;i++)h+='<th colspan="7" class="c">'+wk(add(S,7*i))+' — '+fd(add(S,7*i))+'</th>';
+h+='</tr><tr><th>N° item</th><th>Description</th><th>Ressource</th><th>Heures</th><th>Échéance</th>'+DD.map(d=>'<th class="c" style="padding:2px">'+'LMMJVSD'[(d.getDay()+6)%7]+'<br>'+d.getDate()+'</th>').join('')+'</tr>';
+rows.forEach(x=>{const t=x.t;h+='<tr><td class="t">'+esc(t.it)+'</td><td class="t" title="'+esc(t.desc)+' · '+esc(lof(t))+'">'+esc(t.desc||t.jt)+'</td><td class="t">'+esc(t.res||'—')+'</td><td class="t num">'+hh(t.h)+'</td><td class="t'+(x.lt?' late':'')+'">'+fd(t.ech)+'</td>'+DD.map(d=>{const on=d>=x.s&&d<=x.e;const c=[on?(x.lt?'xl':'x'):'',(d.getDay()===0||d.getDay()===6)?'we':'',d.getTime()===TODAY.getTime()?'tod':''].join(' ');return '<td class="'+c+'"></td>';}).join('')+'</tr>';});
+$('pG').innerHTML=rows.length?h+'</table><p class="note">'+rows.length+' tâche(s). Vert : du début à l’échéance. Rouge : en retard. Trait rouge : aujourd’hui.</p>':'<p class="note">Aucune tâche sur la période.</p>';}
+function rAff(){const L=$('aLoft').value,P=$('aPers').value,q=$('aQ').value.toLowerCase(),non=$('aNon').checked,done=$('aDone').checked;
+const rows=D.filter(t=>t.pres==='Oui'&&!t.sd&&(done||t.fait!=='Oui')&&inL(t,L)&&(P==='Toutes'||(P==='Non affecté'?!t.res:t.res===P))&&(!non||!t.res)&&(!q||(t.it+' '+t.desc+' '+t.cli+' '+t.jt).toLowerCase().includes(q))).sort(byE);
+let h='<table><tr><th>N° item</th><th>Type</th><th>Description</th><th>Client</th><th>Loft</th><th>Échéance</th><th>Heures</th><th>Ressource</th><th>Fait</th></tr>';
+rows.forEach(t=>{const opt='<option value=""></option>'+((t.res&&!RES.includes(t.res))?'<option selected>'+esc(t.res)+'</option>':'')+RES.map(r=>'<option'+(r===t.res?' selected':'')+'>'+esc(r)+'</option>').join('');
+h+='<tr data-i="'+t.i+'"><td>'+esc(t.it)+'</td><td>'+esc(t.jt)+'</td><td>'+esc(t.desc)+'</td><td>'+esc(t.cli)+'</td><td>'+esc(lof(t))+'</td><td'+(late(t)?' class="late"':'')+'>'+fd(t.ech)+'</td><td class="num">'+hh(t.h)+'</td><td><select data-f="res">'+opt+'</select></td><td class="c"><input type="checkbox" data-f="fait"'+(t.fait==='Oui'?' checked':'')+'></td></tr>';});
+$('aT').innerHTML=h+'</table>';$('aInfo').textContent=rows.length+' tâche(s) · enregistrement direct dans l’onglet Affectations';}
+function rAll(){rLoft();rCap();rPlan();rAff();}
+function opts(id,a){const el=$(id);const v=el.value;el.innerHTML=a.map(x=>'<option>'+esc(x)+'</option>').join('');if(a.includes(v))el.value=v;}
+function fillOpts(){['lLoft','cLoft','pLoft','aLoft'].forEach(id=>opts(id,['Tous'].concat(LOFTS,['Sans loft'])));opts('pPers',['Toutes'].concat(RES,['Non affecté']));opts('aPers',['Toutes'].concat(RES,['Non affecté']));if(!$('pDeb').value)$('pDeb').value=iso(MON);}
+function init(){$('lLoft').onchange=rLoft;$('cLoft').onchange=rCap;['pLoft','pPers','pDeb','pRet'].forEach(i=>{$(i).onchange=rPlan;});['aLoft','aPers','aNon','aDone'].forEach(i=>{$(i).onchange=rAff;});$('aQ').oninput=rAff;$('bRef').onclick=load;
+document.querySelectorAll('nav button').forEach(b=>{b.onclick=()=>{document.querySelectorAll('nav button,section').forEach(x=>x.classList.remove('on'));b.classList.add('on');$(b.dataset.s).classList.add('on');};});
+$('aT').addEventListener('change',async e=>{const tr=e.target.closest('tr');if(!tr)return;const t=D[+tr.dataset.i];const old=[t.res,t.fait,t.faitle];
+if(e.target.dataset.f==='res')t.res=e.target.value;else{const on=e.target.checked;t.fait=on?'Oui':'';t.faitle=on?(t.faitle||iso(TODAY)):'';}
+msg('Enregistrement dans Excel…');
+try{await write(t);msg('✓ '+t.it+' enregistré dans l’onglet Affectations');rAll();}
+catch(err){t.res=old[0];t.fait=old[1];t.faitle=old[2];if(String(err.message||err)==='ordre'){msg('L’onglet Affectations a été trié ou modifié : données rechargées, refaites la modification.');await load();}else{msg('Erreur : '+(err.message||err));rAll();}}});}
+Office.onReady(()=>{init();load();});
+</script>
+</body>
+</html>
