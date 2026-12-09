@@ -70,7 +70,7 @@ function wOf(t){if(!t.deb)return -2;const k=Math.floor(days(pd(t.deb),MON)/7);re
 function sumh(a){return a.reduce((s,t)=>s+t.h,0);}
 function tb(h,rows,empty){if(!rows.length)return '<p class="note">'+(empty||'Aucune')+'</p>';return '<table><tr>'+h.map(x=>'<th>'+x+'</th>').join('')+'</tr>'+rows.map(r=>'<tr>'+r.map(c=>(c&&typeof c==='object')?'<td class="'+(c.c||'')+'">'+c.v+'</td>':'<td>'+esc(c)+'</td>').join('')+'</tr>').join('')+'</table>';}
 const HD=['N° item','Description','Client','Loft','Ressource','Heures','Début','Échéance'];
-function row(t){return [t.it,t.desc||t.jt,t.cli,lof(t),t.res||'—',{v:hh(t.h),c:'num'},fd(t.deb),fd(t.ech)];}
+function row(t){return [t.it,{v:esc(t.desc||t.jt)+(t.com?'<br><i style="color:#C55A11">'+esc(t.com)+'</i>':'')},t.cli,lof(t),t.res||'—',{v:hh(t.h),c:'num'},fd(t.deb),fd(t.ech)];}
 function byE(a,b){return (a.ech||'9999')<(b.ech||'9999')?-1:1;}
 async function load(){msg('Lecture du classeur…');
 try{await Excel.run(async ctx=>{const wb=ctx.workbook;
@@ -80,7 +80,7 @@ await ctx.sync();
 const ix=x=>{const o={};x.h.values[0].forEach((k,i)=>{o[k]=i;});return o;};
 const a=ix(A),s=ix(S),e=ix(E),b=ix(B);COL=a;
 const SV={};S.b.values.forEach(r=>{SV[r[s['SERVICE ITEM ID']]+'|'+r[s['JOB TYPE']]]=r;});
-D=A.b.values.map((r,i)=>{const key=r[a['Clé']];const sv=SV[key];return {i:i,key:key,it:r[a['N° ITEM']],jt:r[a['JOB TYPE']],res:String(r[a['Ressource']]||''),fait:String(r[a['Fait']]||''),faitle:s2i(r[a['Fait le']]),desc:String(r[a['Description']]||''),loft:String(r[a['Loft']]||''),ech:s2i(r[a['Échéance']]),deb:s2i(r[a['Début']]),h:+r[a['Heures']]||0,st:String(r[a['Statut']]||''),pres:String(r[a['Présent dans SERVICE']]||''),sd:sv&&((+sv[s['JOB STATUS']]||0)>=1||sv[s['STATUS']]==='Invoiced'||sv[s['STATUS']]==='Committed')?1:0,cli:sv?String(sv[s['CONTACT']]||''):''};});
+D=A.b.values.map((r,i)=>{const key=r[a['Clé']];const sv=SV[key];return {i:i,key:key,it:r[a['N° ITEM']],jt:r[a['JOB TYPE']],res:String(r[a['Ressource']]||''),fait:String(r[a['Fait']]||''),faitle:s2i(r[a['Fait le']]),desc:String(r[a['Description']]||''),loft:String(r[a['Loft']]||''),ech:s2i(r[a['Échéance']]),deb:s2i(r[a['Début']]),h:+r[a['Heures']]||0,st:String(r[a['Statut']]||''),pres:String(r[a['Présent dans SERVICE']]||''),sd:sv&&((+sv[s['JOB STATUS']]||0)>=1||sv[s['STATUS']]==='Invoiced'||sv[s['STATUS']]==='Committed')?1:0,cli:sv?String(sv[s['CONTACT']]||''):'',com:a['Commentaire']!=null?String(r[a['Commentaire']]||''):''};});
 EQ=E.b.values.filter(r=>r[e['Personne']]).map(r=>[String(r[e['Personne']]),r[e['Rôle']],r[e['Loft']],+r[e['Capacité (h/sem.)']]||0,r[e['Actif']]]);
 AB=B.b.values.filter(r=>r[b['Personne']]).map(r=>[String(r[b['Personne']]),s2i(r[b['Date (dans la semaine)']]),+r[b['Heures absence']]||0]);
 RL=R.b.values.map(r=>String(r[0])).filter(x=>x);});
@@ -90,7 +90,7 @@ fillOpts();rAll();$('gen').textContent='Données lues le '+fd(new Date())+' à '
 catch(err){msg('Erreur de lecture : '+(err.message||err)+'. Vérifiez que les tableaux AFFECTATIONS, SERVICE, EQUIPE, ABSENCES et LISTE_RESSOURCES existent.');}}
 async function write(t){await Excel.run(async ctx=>{const b=ctx.workbook.tables.getItem('AFFECTATIONS').getDataBodyRange();const k=b.getCell(t.i,COL['Clé']).load('values');await ctx.sync();
 if(k.values[0][0]!==t.key)throw new Error('ordre');
-b.getCell(t.i,COL['Ressource']).values=[[t.res]];b.getCell(t.i,COL['Fait']).values=[[t.fait]];b.getCell(t.i,COL['Fait le']).values=[[t.faitle?i2s(t.faitle):'']];await ctx.sync();});}
+b.getCell(t.i,COL['Ressource']).values=[[t.res]];b.getCell(t.i,COL['Fait']).values=[[t.fait]];b.getCell(t.i,COL['Fait le']).values=[[t.faitle?i2s(t.faitle):'']];if(COL['Commentaire']!=null)b.getCell(t.i,COL['Commentaire']).values=[[t.com]];await ctx.sync();});}
 function rLoft(){const L=$('lLoft').value;const A=D.filter(t=>act(t)&&inL(t,L));const H=sumh(A);const lt=A.filter(late);const na=A.filter(t=>!t.res);const cap=capL(L,MON);
 const k=[['À FAIRE',A.length,'tâches','#ED7D31'],['HEURES',hh(H),'à faire','#5B9BD5'],['EN RETARD',lt.length,'échéance dépassée','#C00000'],['NON AFFECTÉES',na.length,'sans ressource','#7F7F7F'],['CAPACITÉ / SEM.',hh(cap),'Atelier actifs','#548235'],['SEMAINES',cap?(H/cap).toLocaleString('fr-FR',{maximumFractionDigits:1}):'—','de travail en stock','#375623']];
 $('lK').innerHTML=k.map(x=>'<div class="kpi" style="background:'+x[3]+'"><span>'+x[0]+'</span><b>'+x[1]+'</b><span>'+x[2]+'</span></div>').join('');
@@ -118,24 +118,24 @@ const rows=D.filter(t=>act(t)&&inL(t,L)&&(P==='Toutes'||(P==='Non affecté'?!t.r
 rows.sort((a,b)=>(a.s-b.s)||(a.t.it<b.t.it?-1:1));
 let h='<table class="gantt"><tr><th colspan="5"></th>';for(let i=0;i<4;i++)h+='<th colspan="7" class="c">'+wk(add(S,7*i))+' — '+fd(add(S,7*i))+'</th>';
 h+='</tr><tr><th>N° item</th><th>Description</th><th>Ressource</th><th>Heures</th><th>Échéance</th>'+DD.map(d=>'<th class="c" style="padding:2px">'+'LMMJVSD'[(d.getDay()+6)%7]+'<br>'+d.getDate()+'</th>').join('')+'</tr>';
-rows.forEach(x=>{const t=x.t;h+='<tr><td class="t">'+esc(t.it)+'</td><td class="t" title="'+esc(t.desc)+' · '+esc(lof(t))+'">'+esc(t.desc||t.jt)+'</td><td class="t">'+esc(t.res||'—')+'</td><td class="t num">'+hh(t.h)+'</td><td class="t'+(x.lt?' late':'')+'">'+fd(t.ech)+'</td>'+DD.map(d=>{const on=d>=x.s&&d<=x.e;const c=[on?(x.lt?'xl':'x'):'',(d.getDay()===0||d.getDay()===6)?'we':'',d.getTime()===TODAY.getTime()?'tod':''].join(' ');return '<td class="'+c+'"></td>';}).join('')+'</tr>';});
+rows.forEach(x=>{const t=x.t;h+='<tr><td class="t">'+esc(t.it)+'</td><td class="t" title="'+esc(t.desc)+' · '+esc(lof(t))+(t.com?' · '+esc(t.com):'')+'">'+(t.com?'💬 ':'')+esc(t.desc||t.jt)+'</td><td class="t">'+esc(t.res||'—')+'</td><td class="t num">'+hh(t.h)+'</td><td class="t'+(x.lt?' late':'')+'">'+fd(t.ech)+'</td>'+DD.map(d=>{const on=d>=x.s&&d<=x.e;const c=[on?(x.lt?'xl':'x'):'',(d.getDay()===0||d.getDay()===6)?'we':'',d.getTime()===TODAY.getTime()?'tod':''].join(' ');return '<td class="'+c+'"></td>';}).join('')+'</tr>';});
 $('pG').innerHTML=rows.length?h+'</table><p class="note">'+rows.length+' tâche(s). Vert : du début à l’échéance. Rouge : en retard. Trait rouge : aujourd’hui.</p>':'<p class="note">Aucune tâche sur la période.</p>';}
 function rAff(){const L=$('aLoft').value,P=$('aPers').value,q=$('aQ').value.toLowerCase(),non=$('aNon').checked,done=$('aDone').checked;
-const rows=D.filter(t=>t.pres==='Oui'&&!t.sd&&(done||t.fait!=='Oui')&&inL(t,L)&&(P==='Toutes'||(P==='Non affecté'?!t.res:t.res===P))&&(!non||!t.res)&&(!q||(t.it+' '+t.desc+' '+t.cli+' '+t.jt).toLowerCase().includes(q))).sort(byE);
-let h='<table><tr><th>N° item</th><th>Type</th><th>Description</th><th>Client</th><th>Loft</th><th>Échéance</th><th>Heures</th><th>Ressource</th><th>Fait</th></tr>';
+const rows=D.filter(t=>t.pres==='Oui'&&!t.sd&&(done||t.fait!=='Oui')&&inL(t,L)&&(P==='Toutes'||(P==='Non affecté'?!t.res:t.res===P))&&(!non||!t.res)&&(!q||(t.it+' '+t.desc+' '+t.cli+' '+t.jt+' '+t.com).toLowerCase().includes(q))).sort(byE);
+let h='<table><tr><th>N° item</th><th>Type</th><th>Description</th><th>Client</th><th>Loft</th><th>Échéance</th><th>Heures</th><th>Ressource</th><th>Fait</th><th>Commentaire</th></tr>';
 rows.forEach(t=>{const opt='<option value=""></option>'+((t.res&&!RES.includes(t.res))?'<option selected>'+esc(t.res)+'</option>':'')+RES.map(r=>'<option'+(r===t.res?' selected':'')+'>'+esc(r)+'</option>').join('');
-h+='<tr data-i="'+t.i+'"><td>'+esc(t.it)+'</td><td>'+esc(t.jt)+'</td><td>'+esc(t.desc)+'</td><td>'+esc(t.cli)+'</td><td>'+esc(lof(t))+'</td><td'+(late(t)?' class="late"':'')+'>'+fd(t.ech)+'</td><td class="num">'+hh(t.h)+'</td><td><select data-f="res">'+opt+'</select></td><td class="c"><input type="checkbox" data-f="fait"'+(t.fait==='Oui'?' checked':'')+'></td></tr>';});
+h+='<tr data-i="'+t.i+'"><td>'+esc(t.it)+'</td><td>'+esc(t.jt)+'</td><td>'+esc(t.desc)+'</td><td>'+esc(t.cli)+'</td><td>'+esc(lof(t))+'</td><td'+(late(t)?' class="late"':'')+'>'+fd(t.ech)+'</td><td class="num">'+hh(t.h)+'</td><td><select data-f="res">'+opt+'</select></td><td class="c"><input type="checkbox" data-f="fait"'+(t.fait==='Oui'?' checked':'')+'></td><td><input data-f="com" style="width:200px" value="'+esc(t.com)+'"></td></tr>';});
 $('aT').innerHTML=h+'</table>';$('aInfo').textContent=rows.length+' tâche(s) · enregistrement direct dans l’onglet Affectations';}
 function rAll(){rLoft();rCap();rPlan();rAff();}
 function opts(id,a){const el=$(id);const v=el.value;el.innerHTML=a.map(x=>'<option>'+esc(x)+'</option>').join('');if(a.includes(v))el.value=v;}
 function fillOpts(){['lLoft','cLoft','pLoft','aLoft'].forEach(id=>opts(id,['Tous'].concat(LOFTS,['Sans loft'])));opts('pPers',['Toutes'].concat(RES,['Non affecté']));opts('aPers',['Toutes'].concat(RES,['Non affecté']));if(!$('pDeb').value)$('pDeb').value=iso(MON);}
 function init(){$('lLoft').onchange=rLoft;$('cLoft').onchange=rCap;['pLoft','pPers','pDeb','pRet'].forEach(i=>{$(i).onchange=rPlan;});['aLoft','aPers','aNon','aDone'].forEach(i=>{$(i).onchange=rAff;});$('aQ').oninput=rAff;$('bRef').onclick=load;
 document.querySelectorAll('nav button').forEach(b=>{b.onclick=()=>{document.querySelectorAll('nav button,section').forEach(x=>x.classList.remove('on'));b.classList.add('on');$(b.dataset.s).classList.add('on');};});
-$('aT').addEventListener('change',async e=>{const tr=e.target.closest('tr');if(!tr)return;const t=D[+tr.dataset.i];const old=[t.res,t.fait,t.faitle];
-if(e.target.dataset.f==='res')t.res=e.target.value;else{const on=e.target.checked;t.fait=on?'Oui':'';t.faitle=on?(t.faitle||iso(TODAY)):'';}
+$('aT').addEventListener('change',async e=>{const tr=e.target.closest('tr');if(!tr)return;const t=D[+tr.dataset.i];const old=[t.res,t.fait,t.faitle,t.com];
+if(e.target.dataset.f==='res')t.res=e.target.value;else if(e.target.dataset.f==='com')t.com=e.target.value;else{const on=e.target.checked;t.fait=on?'Oui':'';t.faitle=on?(t.faitle||iso(TODAY)):'';}
 msg('Enregistrement dans Excel…');
 try{await write(t);msg('✓ '+t.it+' enregistré dans l’onglet Affectations');rAll();}
-catch(err){t.res=old[0];t.fait=old[1];t.faitle=old[2];if(String(err.message||err)==='ordre'){msg('L’onglet Affectations a été trié ou modifié : données rechargées, refaites la modification.');await load();}else{msg('Erreur : '+(err.message||err));rAll();}}});}
+catch(err){t.res=old[0];t.fait=old[1];t.faitle=old[2];t.com=old[3];if(String(err.message||err)==='ordre'){msg('L’onglet Affectations a été trié ou modifié : données rechargées, refaites la modification.');await load();}else{msg('Erreur : '+(err.message||err));rAll();}}});}
 Office.onReady(()=>{init();load();});
 </script>
 </body>
